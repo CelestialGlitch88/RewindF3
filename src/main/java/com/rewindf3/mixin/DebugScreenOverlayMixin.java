@@ -1,19 +1,18 @@
 package com.rewindf3.mixin;
 
-import com.rewindf3.RewindF3Displayer;
-import com.rewindf3.RewindF3Entries;
 import com.google.common.base.Strings;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.rewindf3.RewindF3Displayer;
+import com.rewindf3.RewindF3Entries;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -23,9 +22,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.debug.DebugColumn;
 import net.minecraft.client.gui.components.debug.DebugCustomRenderer;
-import net.minecraft.client.gui.components.debug.DebugFact;
-import net.minecraft.client.gui.components.debug.DebugGroup;
-import net.minecraft.client.gui.components.debug.DebugGroups;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
@@ -86,12 +82,24 @@ public abstract class DebugScreenOverlayMixin {
     @Shadow @Final private ProfilerPieChart profilerPieChart;
 
     @Shadow public abstract void clearChunkCache();
-    @Shadow protected abstract @Nullable Level getLevel();
-    @Shadow protected abstract @Nullable LevelChunk getClientChunk();
-    @Shadow protected abstract @Nullable LevelChunk getServerChunk();
     @Shadow public abstract boolean showFpsCharts();
     @Shadow public abstract boolean showNetworkCharts();
     @Shadow public abstract boolean showLightmapTexture();
+
+    @Shadow
+    private @Nullable Level getLevel() {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private @Nullable LevelChunk getClientChunk() {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private @Nullable LevelChunk getServerChunk() {
+        throw new AssertionError();
+    }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void rewindf3$extractRenderState263(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
@@ -130,81 +138,14 @@ public abstract class DebugScreenOverlayMixin {
         final List<String> regularLines = new ArrayList<>();
         final List<DebugCustomRenderer> extraCustomRenderers = new ArrayList<>();
 
-        RewindF3Displayer rewindDisplayer = new RewindF3Displayer() {
-            @Override
-            public void addPriorityLine(final String line) {
-                if (leftLines.size() > rightLines.size()) {
-                    rightLines.add(line);
-                } else {
-                    leftLines.add(line);
-                }
-            }
-
-            @Override
-            public void addLine(final String line) {
-                regularLines.add(line);
-            }
-
-            @Override
-            public void addToGroup(final Identifier group, final Collection<String> lines) {
-                groups.computeIfAbsent(group, k -> new ArrayList<>()).addAll(lines);
-            }
-
-            @Override
-            public void addToGroup(final Identifier group, final String line) {
-                groups.computeIfAbsent(group, k -> new ArrayList<>()).add(line);
-            }
-        };
-
-        // Bridge for unchanged entries (GAME_VERSION, FPS), 26.4-only entries, and third-party modded entries
-        DebugScreenDisplayer bridgeDisplayer = new DebugScreenDisplayer() {
-            @Override
-            public void addPriorityLine(final String line) {
-                rewindDisplayer.addPriorityLine(line);
-            }
-
-            @Override
-            public void addToGroup(final DebugGroup group, final Collection<String> lines) {
-                if (group == DebugGroups.MISC) {
-                    regularLines.addAll(lines);
-                } else {
-                    rewindDisplayer.addToGroup(groupToId(group), lines);
-                }
-            }
-
-            @Override
-            public void addToGroup(final DebugGroup group, final String line) {
-                if (group == DebugGroups.MISC) {
-                    regularLines.add(line);
-                } else {
-                    rewindDisplayer.addToGroup(groupToId(group), line);
-                }
-            }
-
-            @Override
-            public void addFactToGroup(final DebugGroup group, final String name, final Consumer<DebugFact> builder) {
-                DebugFact fact = new DebugFact();
-                builder.accept(fact);
-                String line = name + ": " + fact.result().getString();
-                if (group == DebugGroups.MISC) {
-                    regularLines.add(line);
-                } else {
-                    rewindDisplayer.addToGroup(groupToId(group), line);
-                }
-            }
-
-            @Override
-            public void addToGroup(final DebugGroup group, final DebugCustomRenderer customRenderer) {
-                extraCustomRenderers.add(customRenderer);
-            }
-        };
+        RewindF3Displayer rewindDisplayer = RewindF3Displayer.create(leftLines, rightLines, groups, regularLines);
+        DebugScreenDisplayer bridgeDisplayer = RewindF3Displayer.createBridge(rewindDisplayer, regularLines, extraCustomRenderers);
 
         Level level = this.getLevel();
         LevelChunk clientChunk = this.getClientChunk();
         LevelChunk serverChunk = this.getServerChunk();
 
         for (ResourceKey<DebugScreenEntry> id : visibleEntries) {
-            // Handled below in exact 26.3 screen positions (bottom-right lightmap / center chunk map)
             if (id.equals(DebugScreenEntries.LIGHTMAP_TEXTURE) || id.equals(DebugScreenEntries.CHUNK_LOAD_STATUS)) {
                 continue;
             }
@@ -219,7 +160,6 @@ public abstract class DebugScreenOverlayMixin {
             }
         }
 
-        // Exact 26.3 column splitting logic
         if (!leftLines.isEmpty()) {
             leftLines.add("");
         }
@@ -305,7 +245,6 @@ public abstract class DebugScreenOverlayMixin {
         this.rewindExtractLines(graphics, leftLines, true, scaledScreenWidth);
         this.rewindExtractLines(graphics, rightLines, false, scaledScreenWidth);
 
-        // Render any extra 26.4-only custom renderers (e.g., chunk_section_status or environment_attribute swatches) cleanly below right column
         if (!extraCustomRenderers.isEmpty()) {
             int customY = REWIND_MARGIN_TOP + rightLines.size() * REWIND_LINE_HEIGHT;
             for (DebugCustomRenderer renderer : extraCustomRenderers) {
@@ -340,7 +279,6 @@ public abstract class DebugScreenOverlayMixin {
             this.profilerPieChart.setBottomOffset(this.pingChart.getFullHeight());
         }
 
-        // Exact 26.3 bottom-right lightmap texture overlay
         if (this.showLightmapTexture()) {
             GpuTextureView lightmapTextureView = this.minecraft.gameRenderer.levelLightmap();
             int displaySize = 64;
@@ -361,7 +299,6 @@ public abstract class DebugScreenOverlayMixin {
             );
         }
 
-        // Exact 26.3 center-screen chunk load status visualizer
         if (this.minecraft.debugEntries.isCurrentlyEnabled(DebugScreenEntries.VISUALIZE_CHUNKS_ON_SERVER)
                 || this.minecraft.debugEntries.isCurrentlyEnabled(DebugScreenEntries.CHUNK_LOAD_STATUS)) {
             IntegratedServer singleplayerServer = this.minecraft.getSingleplayerServer();
@@ -401,15 +338,6 @@ public abstract class DebugScreenOverlayMixin {
                 graphics.text(this.font, line, left, top, REWIND_TEXT_COLOR, false);
             }
         }
-    }
-
-    @Unique
-    private static Identifier groupToId(final DebugGroup group) {
-        String raw = group.title().getString().toLowerCase().replaceAll("[^a-z0-9_.-]+", "_");
-        if (raw.isEmpty()) {
-            raw = "group_" + System.identityHashCode(group);
-        }
-        return Identifier.withDefaultNamespace(raw);
     }
 
     @Unique
