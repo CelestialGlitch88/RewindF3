@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.rewindf3.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "DebugGroupContentsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
