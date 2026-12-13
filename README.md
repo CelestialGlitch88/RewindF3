@@ -4,7 +4,7 @@ A lightweight client-side Fabric mod for **Minecraft: Java Edition 26.4** that r
 
 ## What It Changes
 
-Minecraft 26.4 overhauled the F3 debug screen into boxed panels with dark group headers, colored screen-edge stripes, and two-column aligned tables. **RewindF3** hooks `DebugGroupContents#extract` to restore the familiar 26.3 look while keeping 26.4's debug options and custom visualizers intact:
+Minecraft 26.4 overhauled the F3 debug screen into boxed panels with dark group headers, colored screen-edge stripes, and two-column aligned tables. **RewindF3** hooks `DebugGroupContents#extract` to restore the familiar 26.3 (and prior) look while keeping 26.4's debug options and custom visualizers intact:
 
 * Removes boxed group panels, dark title headers, colored screen-edge accent stripes, and two-column fact alignment
 * Restores tight per-line `#90505050` backgrounds, `2px` screen margins, `9px` line spacing, and uniform `#E0E0E0` unshadowed text
@@ -39,7 +39,7 @@ The compiled mod JAR is output to `build/libs/rewindf3-1.1.0+mc26.4.jar`.
 
 ## License
 
-This project is licensed under the [MIT License](https://www.google.com/search?q=LICENSE).
+This project is licensed under the [MIT License](https://mit-license.org/).
 
 ---
 
