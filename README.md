@@ -23,7 +23,7 @@ Minecraft 26.4 overhauled the F3 debug screen into boxed panels with dark group 
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/) for Minecraft 26.4.
-2. Download `rewindf3-1.1.0+mc26.4.jar`.
+2. Download latest `.jar` either from [Github releases](https://github.com/CelestialGlitch88/RewindF3/releases) or [Modrinth](https://modrinth.com/mod/rewindf3)
 3. Place the `.jar` file into your `.minecraft/mods` folder.
 4. Launch the game and press `F3`.
 
